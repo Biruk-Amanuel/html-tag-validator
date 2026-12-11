@@ -6,6 +6,12 @@ class Tokenizer:
         self.pos = 0
         self.line = 1
 
+    def _starts_tag(self):
+        if self.pos + 1 >= len(self.html):
+            return False
+        next_char = self.html[self.pos + 1]
+        return next_char.isalpha() or next_char in "/!"
+
     def _advance(self):
         char = self.html[self.pos]
         if char == "\n":
@@ -47,7 +53,7 @@ class Tokenizer:
         parts = tag_name.strip("<>/ ").split()
         if not parts:
             return Token(TokenType.ERROR, tag_name, start_line)
-        name = parts[0]
+        name = parts[0].lower()
         self_closing = tag_name.endswith("/>")
         return Token(kind, name, start_line, self_closing)
     
@@ -64,7 +70,11 @@ class Tokenizer:
             if self.html.startswith("<!--", self.pos):
                 tokens.append(self._read_comment())
             elif self.html[self.pos] == "<":
-                tokens.append(self._read_tag())
+                if self._starts_tag():
+                    tokens.append(self._read_tag())
+                else:
+                    tokens.append(Token(TokenType.ERROR, "<", self.line))
+                    self._advance()
             else:
                 tokens.append(self._read_text())
-        return tokens   
+        return tokens

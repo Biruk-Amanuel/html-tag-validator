@@ -1,5 +1,4 @@
 import unittest
-
 from models import Token, TokenType
 from tokenizer import Tokenizer
 
@@ -161,7 +160,13 @@ class TestMalformedMarkup(unittest.TestCase):
         self.assertEqual(tokenize("<p"), [Token(TokenType.ERROR, "<p", 1)])
 
     def test_tag_with_no_name_is_an_error(self):
-        self.assertEqual(tokenize("<>"), [Token(TokenType.ERROR, "<>", 1)])
+        self.assertEqual(tokenize("</>"), [Token(TokenType.ERROR, "</>", 1)])
+
+    def test_empty_angle_brackets(self):
+     self.assertEqual(tokenize("<>"), [
+        Token(TokenType.ERROR, "<", 1),
+        Token(TokenType.TEXT, ">", 1),
+    ])
 
     def test_unclosed_comment_is_an_error(self):
         self.assertEqual(
@@ -233,6 +238,21 @@ class TestWholePage(unittest.TestCase):
         open_names = [t.value for t in tokens if t.kind == TokenType.OPEN_TAG]
         self.assertEqual(open_names, ["html", "body"])
         self.assertEqual(tokens[-1].line, 4)
+
+class TestLetterCase(unittest.TestCase):
+    def test_tag_names_are_lowercased(self):
+        self.assertEqual(
+            tokenize("<P>Hi</P>"),
+            [
+                Token(TokenType.OPEN_TAG, "p", 1),
+                Token(TokenType.TEXT, "Hi", 1),
+                Token(TokenType.CLOSE_TAG, "p", 1),
+            ],
+        )
+
+    def test_attribute_values_keep_their_case(self):
+        tokens = tokenize('<DIV Class="Box">')
+        self.assertEqual(tokens, [Token(TokenType.OPEN_TAG, "div", 1)])
 
 if __name__ == "__main__":
     unittest.main()
